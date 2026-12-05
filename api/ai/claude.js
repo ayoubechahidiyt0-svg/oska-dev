@@ -1,57 +1,33 @@
-const UPSTREAM = "https://aichat.org/api/chat";
-const MODEL = process.env.MODEL || "anthropic/claude-haiku-4-5";
+"use strict";
 
-// كتجي من Environment Variables فـ Vercel
-const CSRF = process.env.AICHAT_CSRF || "";
-const COOKIE = process.env.AICHAT_COOKIE || "";
+const { complete, UpstreamError } = require("../../lib/aichat");
+
+const MAX_TEXT_LENGTH = Number(process.env.MAX_TEXT_LENGTH) || 4000;
 
 const DEV = {
   developer: "ᴺᵒᵘʳ ᴰᵉᵛ ↯˹<\\>˼↯",
-  "developer channel":
-    "https://whatsapp.com/channel/0029VbB3kTn17En2oHroub0O",
+  "developer channel": "https://whatsapp.com/channel/0029VbB3kTn17En2oHroub0O",
 };
-
-async function askAI(messages) {
-  const r = await fetch(UPSTREAM, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "*/*",
-      "X-CSRF-TOKEN": CSRF,
-      Cookie: COOKIE,
-      Origin: "https://aichat.org",
-      Referer: "https://aichat.org/chat",
-      "Accept-Language": "ar-MA,ar;q=0.8",
-      "User-Agent":
-        "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Mobile Safari/537.36",
-    },
-    body: JSON.stringify({ model: MODEL, messages }),
-  });
-
-  if (!r.ok) {
-    const err = new Error(`Upstream error ${r.status}`);
-    err.status = r.status;
-    throw err;
-  }
-
-  const raw = await r.text();
-  let out = "";
-  for (const line of raw.split("\n")) {
-    if (!line.startsWith("data: ")) continue;
-    const data = line.slice(6).trim();
-    if (data === "[DONE]") continue;
-    try {
-      out += JSON.parse(data).choices?.[0]?.delta?.content ?? "";
-    } catch (_) {}
-  }
-  return out;
-}
 
 function send(res, status, msg, extra = {}) {
   res.setHeader("Content-Type", "application/json; charset=utf-8");
-  return res.status(status).send(
-    JSON.stringify({ status, msg, ...DEV, ...extra }, null, 2)
-  );
+  res.setHeader("Cache-Control", "no-store");
+  return res
+    .status(status)
+    .send(JSON.stringify({ status, msg, ...DEV, ...extra }, null, 2));
+}
+
+function readMessages(req) {
+  const query = req.query || {};
+  const body = req.body && typeof req.body === "object" ? req.body : {};
+
+  if (Array.isArray(body.messages) && body.messages.length) return body.messages;
+
+  const text = query.text ?? query.q ?? body.text ?? body.message;
+  if (typeof text === "string" && text.trim()) {
+    return [{ role: "user", content: text.trim() }];
+  }
+  return null;
 }
 
 module.exports = async (req, res) => {
@@ -59,28 +35,33 @@ module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
   res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
   if (req.method === "OPTIONS") return res.status(204).end();
+  if (req.method !== "GET" && req.method !== "POST") {
+    return send(res, 405, "method not allowed");
+  }
 
-  const query = req.query || {};
-  const body = req.body && typeof req.body === "object" ? req.body : {};
-  const text = query.text || query.q || body.text || body.message;
-
-  let messages;
-  if (Array.isArray(body.messages)) messages = body.messages;
-  else if (text) messages = [{ role: "user", content: String(text) }];
-
+  const messages = readMessages(req);
   if (!messages) {
     return send(res, 400, "missing 'text' parameter", {
       example: "/api/ai/claude?text=hyy",
     });
   }
+  const size = messages.reduce((n, m) => n + String(m?.content ?? "").length, 0);
+  if (size > MAX_TEXT_LENGTH) {
+    return send(res, 413, `text too long (max ${MAX_TEXT_LENGTH} characters)`);
+  }
 
   try {
-    const result = await askAI(messages);
+    const result = await complete(messages);
     return send(res, 200, "success", { result });
-  } catch (e) {
-    const code = e.status === 419 ? 502 : e.status || 500;
-    return send(res, code, e.message, {
-      hint: e.status === 419 ? "CSRF/Cookie expired" : undefined,
-    });
+  } catch (err) {
+    if (err?.name === "TimeoutError" || err?.name === "AbortError") {
+      return send(res, 504, "upstream timeout");
+    }
+    if (err instanceof UpstreamError) {
+      const status = err.status === 429 ? 429 : 502;
+      return send(res, status, err.message);
+    }
+    console.error(err);
+    return send(res, 500, "internal error");
   }
 };
