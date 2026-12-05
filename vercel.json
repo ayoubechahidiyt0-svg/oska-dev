@@ -1,4 +1,7 @@
 {
   "version": 2,
-  "rewrites": [{ "source": "/(.*)", "destination": "/api/index" }]
+  "rewrites": [
+    { "source": "/", "destination": "/api/ai/claude" },
+    { "source": "/ai/claude", "destination": "/api/ai/claude" }
+  ]
 }
