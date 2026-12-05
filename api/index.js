@@ -1,8 +1,8 @@
 "use strict";
 
 const DEV = {
-  developer: "ᴺᵒᵘʳ ᴰᵉᵛ ↯˹<\\>˼↯",
-  "developer channel": "https://whatsapp.com/channel/0029VbB3kTn17En2oHroub0O",
+  developer: "⏤͟͞ू⃪ايـ,ـوب⃟ ❥•⃝⃕𝆺𝅥𝆹𝅥",
+  "developer channel": "https://whatsapp.com/channel/0029VbEEFLT3mFY0SFy5vy27",
 };
 
 /** Root endpoint: returns a JSON guide on how to call the API. */
