@@ -1,8 +1,8 @@
 {
   "name": "aichat-api",
-  "version": "1.0.0",
-  "description": "Simple JSON API proxy for aichat.org",
+  "version": "2.0.0",
+  "description": "JSON API for Claude via aichat.org with automatic session bootstrap",
   "main": "api/ai/claude.js",
-  "engines": { "node": ">=18" },
+  "engines": { "node": ">=20" },
   "license": "MIT"
 }
