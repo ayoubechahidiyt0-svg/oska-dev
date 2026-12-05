@@ -5,8 +5,8 @@ const { complete, UpstreamError } = require("../../lib/aichat");
 const MAX_TEXT_LENGTH = Number(process.env.MAX_TEXT_LENGTH) || 4000;
 
 const DEV = {
-  developer: "ᴺᵒᵘʳ ᴰᵉᵛ ↯˹<\\>˼↯",
-  "developer channel": "https://whatsapp.com/channel/0029VbB3kTn17En2oHroub0O",
+  developer: "⏤͟͞ू⃪ايـ,ـوب⃟ ❥•⃝⃕𝆺𝅥𝆹𝅥",
+  "developer channel": "https://whatsapp.com/channel/0029VbEEFLT3mFY0SFy5vy27",
 };
 
 function send(res, status, msg, extra = {}) {
