@@ -1,7 +1,10 @@
 {
   "version": 2,
+  "functions": {
+    "api/ai/claude.js": { "maxDuration": 30 }
+  },
   "rewrites": [
-    { "source": "/", "destination": "/api/ai/claude" },
+    { "source": "/", "destination": "/api/index" },
     { "source": "/ai/claude", "destination": "/api/ai/claude" }
   ]
 }
